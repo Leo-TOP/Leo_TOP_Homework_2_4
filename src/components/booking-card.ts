@@ -1,9 +1,11 @@
 import type { Booking } from '../../shared/booking.ts';
+import { SLOT_LABELS } from '../../shared/slots.ts';
 
 export class BookingCard extends HTMLElement {
   private heading = document.createElement('h2');
   private detail = document.createElement('p');
   private button = document.createElement('button');
+  private cancelButton = document.createElement('button');
   private bookingId = '';
 
   constructor() {
@@ -20,14 +22,16 @@ export class BookingCard extends HTMLElement {
     `;
     this.button.type = 'button';
     this.button.textContent = 'Обновить данные';
-    root.append(style, this.heading, this.detail, this.button);
+    this.cancelButton.type = 'button';
+    this.cancelButton.textContent = 'Отменить';
+    root.append(style, this.heading, this.detail, this.button, this.cancelButton);
   }
 
-  // HW-Б1: покажите сеанс заявки.
   set booking(value: Booking) {
     this.bookingId = value.id;
     this.heading.textContent = value.name;
-    this.detail.textContent = `${value.seats} участн. Статус: ${value.status}`;
+    this.detail.textContent = `${SLOT_LABELS[value.slot]}. ${value.seats} участн. Статус: ${value.status}`;
+    this.cancelButton.disabled = value.status === 'cancelled';
   }
 
   private handleRefresh = () => {
@@ -37,13 +41,22 @@ export class BookingCard extends HTMLElement {
     }));
   };
 
-  // HW-Б4: кнопка «Отменить» и событие booking-cancel с id заявки.
+  private handleCancel = () => {
+    if (this.cancelButton.disabled) return;
+    this.dispatchEvent(new CustomEvent('booking-cancel', {
+      detail: { id: this.bookingId },
+      bubbles: true,
+    }));
+  };
+
   connectedCallback() {
     this.button.addEventListener('click', this.handleRefresh);
+    this.cancelButton.addEventListener('click', this.handleCancel);
   }
 
   disconnectedCallback() {
     this.button.removeEventListener('click', this.handleRefresh);
+    this.cancelButton.removeEventListener('click', this.handleCancel);
   }
 }
 
